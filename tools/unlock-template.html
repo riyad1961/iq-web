@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Password-protected reasoning test.">
+  <meta name="theme-color" content="#4338ca">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="IQ Web">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; frame-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Unlock IQ Web</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --text: #1c2033;
+      --muted: #5d647a;
+      --border: #dfe3ee;
+      --primary: #4338ca;
+      --primary-dark: #3730a3;
+      --danger: #b42318;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-width: 320px;
+      min-height: 100dvh;
+      margin: 0;
+      background: radial-gradient(circle at top right, rgba(67,56,202,.14), transparent 28rem), var(--bg);
+      color: var(--text);
+    }
+    .unlock-shell {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        max(18px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(18px, env(safe-area-inset-left));
+    }
+    .unlock-card {
+      width: min(100%, 430px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 24px 70px rgba(31,42,68,.14);
+      padding: 30px;
+    }
+    .app-icon { width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 10px 26px rgba(67,56,202,.22); }
+    .eyebrow { margin: 22px 0 7px; color: var(--primary); font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 7vw, 2.35rem); line-height: 1.08; letter-spacing: -.04em; }
+    .intro, .privacy-note { color: var(--muted); line-height: 1.55; }
+    .intro { margin: 0 0 24px; }
+    label { display: grid; gap: 7px; font-size: .82rem; font-weight: 800; }
+    input {
+      width: 100%; min-height: 52px; border: 1px solid var(--border); border-radius: 13px; background: #fff;
+      color: var(--text); padding: 0 14px; font: inherit; font-size: 16px; outline: none;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(67,56,202,.12); }
+    button {
+      width: 100%; min-height: 52px; margin-top: 13px; border: 0; border-radius: 13px; background: var(--primary);
+      color: #fff; font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation;
+    }
+    button:hover { background: var(--primary-dark); }
+    button:disabled { cursor: wait; opacity: .72; }
+    .biometric-button { margin-top: 0; background: #1c2033; }
+    .biometric-button:hover { background: #0b1220; }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--muted); font-size: .76rem; font-weight: 800; text-transform: uppercase; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .face-setup { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; color: var(--muted); font-size: .8rem; font-weight: 650; line-height: 1.4; }
+    .face-setup input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--primary); }
+    .message { min-height: 24px; margin: 12px 0 0; color: var(--danger); font-size: .86rem; font-weight: 700; }
+    .privacy-note { margin: 8px 0 0; font-size: .76rem; }
+    #appFrame { position: fixed; inset: 0; width: 100%; height: 100dvh; border: 0; background: var(--bg); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="unlock-shell" id="unlockScreen">
+    <section class="unlock-card" aria-labelledby="unlockTitle">
+      <img class="app-icon" src="apple-touch-icon.png" alt="">
+      <p class="eyebrow">Private app</p>
+      <h1 id="unlockTitle">IQ Web</h1>
+      <p class="intro">Enter the password to decrypt and open the reasoning test.</p>
+      <div id="faceUnlockArea" hidden>
+        <button class="biometric-button" id="faceUnlockButton" type="button">Unlock with Face ID</button>
+        <div class="divider">or use password</div>
+      </div>
+      <form id="unlockForm">
+        <label for="passwordInput">
+          Password
+          <input id="passwordInput" type="password" autocomplete="current-password" required autofocus>
+        </label>
+        <button id="unlockButton" type="submit">Unlock</button>
+        <label class="face-setup" id="faceSetupLabel" hidden>
+          <input id="faceSetupInput" type="checkbox" checked>
+          <span>Enable or update Face ID on this device after unlocking</span>
+        </label>
+        <p class="message" id="message" role="alert" aria-live="polite"></p>
+      </form>
+      <p class="privacy-note">Your password is never transmitted. Face ID uses an Apple passkey and keeps an encrypted unlock key on this device.</p>
+    </section>
+  </main>
+  <iframe id="appFrame" title="IQ Web" hidden></iframe>
+
+  <script>
+    const ENCRYPTION = {
+      iterations: {{ITERATIONS}},
+      salt: "{{SALT}}",
+      iv: "{{IV}}",
+      ciphertext: "{{CIPHERTEXT}}"
+    };
+
+    const form = document.getElementById("unlockForm");
+    const input = document.getElementById("passwordInput");
+    const button = document.getElementById("unlockButton");
+    const message = document.getElementById("message");
+    const unlockScreen = document.getElementById("unlockScreen");
+    const frame = document.getElementById("appFrame");
+    const faceUnlockArea = document.getElementById("faceUnlockArea");
+    const faceUnlockButton = document.getElementById("faceUnlockButton");
+    const faceSetupLabel = document.getElementById("faceSetupLabel");
+    const faceSetupInput = document.getElementById("faceSetupInput");
+    const PASSKEY_STORAGE_KEY = "iq-web-passkey-v1";
+
+    function decodeBase64(value) {
+      const binary = atob(value);
+      return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    }
+
+    function encodeBase64Url(value) {
+      let binary = "";
+      for (const byte of new Uint8Array(value)) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64Url(value) {
+      const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+      return decodeBase64(base64);
+    }
+
+    function randomBytes(length) {
+      return crypto.getRandomValues(new Uint8Array(length));
+    }
+
+    function readPasskeyVault() {
+      try { return JSON.parse(localStorage.getItem(PASSKEY_STORAGE_KEY)); }
+      catch (error) { return null; }
+    }
+
+    async function passkeyAvailable() {
+      return !!(window.PublicKeyCredential
+        && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+        && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    }
+
+    async function getPrfResult(credentialId, salt) {
+      const credential = await navigator.credentials.get({ publicKey: {
+        challenge: randomBytes(32),
+        timeout: 60000,
+        rpId: location.hostname,
+        allowCredentials: [{ type: "public-key", id: credentialId, transports: ["internal", "hybrid"] }],
+        userVerification: "required",
+        extensions: { prf: { eval: { first: salt } } }
+      }});
+      const result = credential.getClientExtensionResults().prf?.results?.first;
+      if (!result) throw new Error("passkey-prf-unavailable");
+      return result;
+    }
+
+    async function encryptSavedPassword(password, prfResult) {
+      const key = await crypto.subtle.importKey("raw", prfResult, { name: "AES-GCM" }, false, ["encrypt"]);
+      const iv = randomBytes(12);
+      const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(password));
+      return { iv: encodeBase64Url(iv), ciphertext: encodeBase64Url(ciphertext) };
+    }
+
+    async function decryptSavedPassword(vault, prfResult) {
+      const key = await crypto.subtle.importKey("raw", prfResult, { name: "AES-GCM" }, false, ["decrypt"]);
+      const plaintext = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: decodeBase64Url(vault.iv) }, key, decodeBase64Url(vault.ciphertext)
+      );
+      return new TextDecoder().decode(plaintext);
+    }
+
+    async function updatePasskeyVault(password, vault) {
+      const prfResult = await getPrfResult(decodeBase64Url(vault.credentialId), decodeBase64Url(vault.salt));
+      const encrypted = await encryptSavedPassword(password, prfResult);
+      localStorage.setItem(PASSKEY_STORAGE_KEY, JSON.stringify({ ...vault, ...encrypted }));
+    }
+
+    async function enrollPasskey(password) {
+      const salt = randomBytes(32);
+      const credential = await navigator.credentials.create({ publicKey: {
+        challenge: randomBytes(32),
+        rp: { name: "IQ Web", id: location.hostname },
+        user: { id: randomBytes(32), name: "iq-web", displayName: "IQ Web" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        timeout: 60000,
+        authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+        attestation: "none",
+        extensions: { prf: { eval: { first: salt } } }
+      }});
+      const extension = credential.getClientExtensionResults().prf;
+      if (!extension?.enabled) throw new Error("passkey-prf-unavailable");
+      const prfResult = extension.results?.first || await getPrfResult(credential.rawId, salt);
+      const encrypted = await encryptSavedPassword(password, prfResult);
+      localStorage.setItem(PASSKEY_STORAGE_KEY, JSON.stringify({
+        version: 1,
+        credentialId: encodeBase64Url(credential.rawId),
+        salt: encodeBase64Url(salt),
+        ...encrypted
+      }));
+    }
+
+    function openApp(appHtml) {
+      frame.srcdoc = appHtml;
+      unlockScreen.hidden = true;
+      frame.hidden = false;
+      document.title = "IQ Web";
+    }
+
+    async function decryptApp(password) {
+      const passwordKey = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+      );
+      const key = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: decodeBase64(ENCRYPTION.salt), iterations: ENCRYPTION.iterations, hash: "SHA-256" },
+        passwordKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const plaintext = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: decodeBase64(ENCRYPTION.iv) }, key, decodeBase64(ENCRYPTION.ciphertext)
+      );
+      return new TextDecoder().decode(plaintext);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "";
+      button.disabled = true;
+      button.textContent = "Unlocking…";
+
+      try {
+        if (!crypto.subtle) throw new Error("secure-context-required");
+        const password = input.value;
+        const appHtml = await decryptApp(password);
+        if (faceSetupInput.checked && await passkeyAvailable()) {
+          const vault = readPasskeyVault();
+          button.textContent = vault ? "Updating Face ID…" : "Setting up Face ID…";
+          try {
+            if (vault) await updatePasskeyVault(password, vault);
+            else await enrollPasskey(password);
+          } catch (error) {
+            if (!vault && error.name !== "NotAllowedError") localStorage.removeItem(PASSKEY_STORAGE_KEY);
+          }
+        }
+        input.value = "";
+        openApp(appHtml);
+      } catch (error) {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        message.textContent = error.message === "secure-context-required"
+          ? "This app must be opened from its HTTPS address."
+          : "Incorrect password. Please try again.";
+        input.select();
+      } finally {
+        button.disabled = false;
+        button.textContent = "Unlock";
+      }
+    });
+
+    faceUnlockButton.addEventListener("click", async () => {
+      const vault = readPasskeyVault();
+      if (!vault) return;
+      message.textContent = "";
+      faceUnlockButton.disabled = true;
+      faceUnlockButton.textContent = "Waiting for Face ID…";
+      try {
+        const prfResult = await getPrfResult(decodeBase64Url(vault.credentialId), decodeBase64Url(vault.salt));
+        const password = await decryptSavedPassword(vault, prfResult);
+        const appHtml = await decryptApp(password);
+        openApp(appHtml);
+      } catch (error) {
+        if (error.name !== "NotAllowedError") {
+          message.textContent = "Face ID could not unlock this app. Use the password instead.";
+        }
+      } finally {
+        faceUnlockButton.disabled = false;
+        faceUnlockButton.textContent = "Unlock with Face ID";
+      }
+    });
+
+    async function initializePasskeyUi() {
+      try {
+        if (!await passkeyAvailable()) return;
+        faceSetupLabel.hidden = false;
+        if (readPasskeyVault()) {
+          faceUnlockArea.hidden = false;
+          input.autofocus = false;
+        }
+      } catch (error) {
+        // Password unlock remains available on unsupported devices.
+      }
+    }
+
+    window.addEventListener("load", initializePasskeyUi);
+  </script>
+</body>
+</html>
