@@ -2,7 +2,11 @@
 
 A website that runs a 30-question reasoning test and reports an estimated score with an analysis of strengths and areas to develop.
 
-## Run it
+## Use it
+
+Published with GitHub Pages at https://riyad1961.github.io/iq-web/. On an iPhone, open that address in Safari, then Share → Add to Home Screen.
+
+## Run it locally
 
 No build step or dependencies. Either open `index.html` in a browser, or serve the folder:
 
@@ -35,7 +39,7 @@ Questions are generated, not stored. Each area and difficulty level in `GENERATO
 
 To add a template, write a function that returns `prompt`, four `options` with the correct one first, and an `explain` text, then add it to the right pool. Figure questions also need `optionLabels` for screen readers and the answer review. Verbal questions draw on the word lists at the top of the verbal section, so adding words there increases variety.
 
-## Password-protected version for the iPhone
+## Optional: password-protected version
 
 `tools/build-secure.mjs` packages the whole app into one encrypted HTML page that is safe to host publicly:
 
@@ -45,6 +49,6 @@ node tools/build-secure.mjs
 
 It asks for a password (typed hidden, never stored), encrypts the app with AES-256-GCM using a key derived by PBKDF2-SHA256 with 600,000 iterations, and writes the result to `secure/`. That folder holds the unlock page, icons and manifest, and is the only part meant to be published. It is ignored by this repository and belongs in its own public one served by GitHub Pages.
 
-On the iPhone, open the published address in Safari, unlock with the password, and optionally enable Face ID. Share → Add to Home Screen installs it as an app. Rebuild and republish after changing the app or the password.
+This is not used for the published site, which is open to anyone with the address. It is kept in case the app ever needs to be private. In that case, publish `secure/` instead, and rebuild after changing the app or the password.
 
 Anyone can download the encrypted page and try passwords offline, so the password is the only protection. Use a long one that you do not use anywhere else.
