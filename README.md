@@ -21,7 +21,7 @@ Then open http://localhost:5173.
 - `index.html` – page shell
 - `css/styles.css` – styling (light and dark themes, mobile layout, print)
 - `js/questions.js` – area descriptions and the SVG figure helpers
-- `js/generator.js` – question generators; builds a new 30-question set on every start
+- `js/generator.js` – question generators; the day selects the question types and every start builds a new 30-question set
 - `js/app.js` – home screen, test flow, timer, scoring and results
 
 ## How scoring works
@@ -35,9 +35,12 @@ The test has not been normed against a population sample, so the score is an est
 
 ## Adding questions
 
-Questions are generated, not stored. Each area and difficulty level in `GENERATORS` (in `js/generator.js`) has a pool of template functions, and every start picks two templates per pool and fills them with random content.
+Questions are generated, not stored. Each area and difficulty level in `GENERATORS` (in `js/generator.js`) has a pool of four or five template functions.
 
-To add a template, write a function that returns `prompt`, four `options` with the correct one first, and an `explain` text, then add it to the right pool. Figure questions also need `optionLabels` for screen readers and the answer review. Verbal questions draw on the word lists at the top of the verbal section, so adding words there increases variety.
+- **The calendar day picks the templates.** Each pool uses two templates per day, chosen so that two consecutive days never share one. All 30 question types therefore change at midnight (device time), and a pool of five repeats its pairing every five days.
+- **Every start fills them with new content.** Names, numbers, words and figures are random each time, so retaking on the same day gives the same kinds of question with different content.
+
+To add a template, write a function that returns `prompt`, four `options` with the correct one first, and an `explain` text, then add it to the right pool. Keep every pool at four or more templates, or consecutive days will overlap. Figure questions also need `optionLabels` for screen readers and the answer review. Verbal questions draw on the word lists at the top of the verbal section, so adding words there increases variety.
 
 ## Optional: password-protected version
 

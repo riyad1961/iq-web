@@ -1,6 +1,6 @@
 /* Question generators for IQ_Web.
    generateQuestions() builds a fresh 30-question test: for each of the five areas and each
-   difficulty level it picks two different templates and fills them with random content.
+   difficulty level the calendar day selects two templates, which are filled with random content.
    Every generated question lists the correct option first (answer index 0); the app shuffles
    the options before showing them. */
 
@@ -336,7 +336,7 @@ const ODD_GROUPS = {
   ],
   2: [
     [{ label: 'a mammal', plural: 'mammals', words: ['whale', 'bat', 'dolphin', 'otter', 'horse'] }, { label: 'a reptile', plural: 'reptiles', words: ['lizard', 'crocodile', 'tortoise', 'snake'] }],
-    [{ label: 'a string instrument', plural: 'string instruments', words: ['violin', 'cello', 'harp', 'guitar'] }, { label: 'a wind instrument', plural: 'wind instruments', words: ['flute', 'trumpet', 'clarinet', 'oboe'] }],
+    [{ label: 'a string instrument', plural: 'string instruments', words: ['violin', 'cello', 'harp', 'guitar'] }, { label: 'a woodwind instrument', plural: 'woodwind instruments', words: ['flute', 'bassoon', 'clarinet', 'oboe'] }],
     [{ label: 'a metal', plural: 'metals', words: ['iron', 'copper', 'zinc', 'silver', 'tin'] }, { label: 'a gemstone', plural: 'gemstones', words: ['ruby', 'emerald', 'sapphire', 'opal'] }],
     [{ label: 'a bird', plural: 'birds', words: ['eagle', 'sparrow', 'heron', 'owl'] }, { label: 'an insect', plural: 'insects', words: ['beetle', 'moth', 'wasp', 'cricket'] }],
     [{ label: 'a unit of length', plural: 'units of length', words: ['metre', 'mile', 'inch', 'yard'] }, { label: 'a unit of volume', plural: 'units of volume', words: ['litre', 'gallon', 'pint'] }],
@@ -582,26 +582,290 @@ function memBetween() {
     explain: 'The letters were ' + l.join(', ') + '. ' + ans + ' came between ' + l[i] + ' and ' + l[i + 2] + '.' };
 }
 
+/* ---------- additional templates (used by the daily rotation) ---------- */
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const COMPASS = ['north', 'east', 'south', 'west'];
+const PETS = ['cat', 'dog', 'parrot', 'rabbit', 'hamster'];
+
+function logDays() {
+  const i = rnd(0, 6), n = rnd(2, 6), fwd = Math.random() < 0.5, a = ((i + (fwd ? n : -n)) % 7 + 7) % 7;
+  const o = [a];
+  [a + 1, a + 6, a + 2, a + 5].forEach(function (x) { x = x % 7; if (o.length < 4 && o.indexOf(x) === -1 && x !== i) o.push(x); });
+  return {
+    prompt: 'Today is ' + WEEKDAYS[i] + '. What day ' + (fwd ? 'will it be in ' + n + ' days' : 'was it ' + n + ' days ago') + '?',
+    options: o.map(function (x) { return WEEKDAYS[x]; }),
+    explain: 'Counting ' + n + ' days ' + (fwd ? 'forward' : 'back') + ' from ' + WEEKDAYS[i] + ' gives ' + WEEKDAYS[a] + '.'
+  };
+}
+
+function logPonens() {
+  const w = sample(NONSENSE, 2), name = pick(NAMES), one = w[0].slice(0, -1), two = w[1].slice(0, -1);
+  return {
+    prompt: 'All ' + w[0] + ' are ' + w[1] + '. ' + name + ' is a ' + one + '. Which statement must be true?',
+    options: [name + ' is a ' + two, name + ' is not a ' + two, name + ' might not be a ' + two, 'All ' + w[1] + ' are ' + w[0]],
+    explain: 'Every ' + one + ' is a ' + two + '. ' + name + ' is a ' + one + ', so ' + name + ' must be a ' + two + '.'
+  };
+}
+
+function logPets() {
+  const n = sample(NAMES, 3), p = sample(PETS, 3), listed = mix(p), askWho = Math.random() < 0.5;
+  const intro = n[0] + ', ' + n[1] + ' and ' + n[2] + ' each own a different pet: a ' + listed[0] + ', a ' + listed[1] + ' and a ' + listed[2] + '. ';
+  const clues = mix([n[1] + ' owns the ' + p[1] + '.', n[0] + ' does not own the ' + p[2] + '.']).join(' ');
+  return {
+    prompt: intro + clues + (askWho ? ' Who owns the ' + p[2] + '?' : ' Which pet does ' + n[0] + ' own?'),
+    options: askWho ? [n[2], n[0], n[1], 'It cannot be determined'] : ['The ' + p[0], 'The ' + p[1], 'The ' + p[2], 'It cannot be determined'],
+    explain: n[1] + ' owns the ' + p[1] + '. ' + n[0] + ' does not own the ' + p[2] + ', so ' + n[0] + ' owns the ' + p[0] + ', which leaves the ' + p[2] + ' for ' + n[2] + '.'
+  };
+}
+
+function logTurns() {
+  const start = rnd(0, 3), moves = [0, 1, 2].map(function () { return pick([{ t: 'turn right', v: 1 }, { t: 'turn left', v: 3 }, { t: 'turn around', v: 2 }]); });
+  const end = (start + moves[0].v + moves[1].v + moves[2].v) % 4;
+  return {
+    prompt: 'You are facing ' + COMPASS[start] + '. You ' + moves[0].t + ', then ' + moves[1].t + ', then ' + moves[2].t + '. Which direction are you facing now?',
+    options: [end, (end + 1) % 4, (end + 2) % 4, (end + 3) % 4].map(function (x) { return cap(COMPASS[x]); }),
+    explain: 'Following the turns one at a time from ' + COMPASS[start] + ' ends with you facing ' + COMPASS[end] + '.'
+  };
+}
+
+function logLiar() {
+  const n = sample(NAMES, 3), item = pick(['the last biscuit', 'the spare key', 'the red pen', 'the missing ticket']);
+  const says = mix([n[0] + ' says: "' + n[1] + ' took it."', n[1] + ' says: "I did not take it."', n[2] + ' says: "I did not take it."']);
+  const listed = mix(n);
+  return {
+    prompt: 'Exactly one of ' + listed[0] + ', ' + listed[1] + ' and ' + listed[2] + ' took ' + item + '. ' + says.join(' ') + ' Only one of these three statements is true. Who took it?',
+    options: [n[2], n[0], n[1], 'It cannot be determined'],
+    explain: 'If ' + n[2] + ' took it, only the statement by ' + n[1] + ' is true. If ' + n[0] + ' or ' + n[1] + ' had taken it, two statements would be true.'
+  };
+}
+
+function numMissing() {
+  const s = rnd(2, 12), k = rnd(2, 9), t = [0, 1, 2, 3, 4].map(function (i) { return s + i * k; }), h = rnd(1, 3), ans = t[h];
+  const shown = t.map(function (x, i) { return i === h ? '?' : x; });
+  return { prompt: 'Which number is missing?  ' + shown.join(', '), options: strs(numOpts(ans, [ans + 1, ans - 1, ans + 2, ans - 2])),
+    explain: 'Each number is ' + k + ' more than the one before, so the missing number is ' + t[h - 1] + ' + ' + k + ' = ' + ans + '.' };
+}
+
+function numHalve() {
+  const k = rnd(1, 6) * pick([1, 3, 5]), t = [16 * k, 8 * k, 4 * k, 2 * k];
+  return { prompt: seqPrompt(t), options: strs(numOpts(k, [k + 1, 2 * k - 2, k - 1, 0, k + 2])),
+    explain: 'Each number is half of the one before: ' + 2 * k + ' ÷ 2 = ' + k + '.' };
+}
+
+function numAverage() {
+  let v, sum;
+  do { v = [rnd(3, 20), rnd(3, 20), rnd(3, 20), rnd(3, 20)]; sum = v[0] + v[1] + v[2] + v[3]; } while (sum % 4 !== 0);
+  const avg = sum / 4, ans = v[3];
+  return {
+    prompt: 'The average of four numbers is ' + avg + '. Three of them are ' + v[0] + ', ' + v[1] + ' and ' + v[2] + '. What is the fourth number?',
+    options: strs(numOpts(ans, [avg, ans + 1, ans - 1, ans + 4], 1)),
+    explain: 'The four numbers must add up to 4 × ' + avg + ' = ' + sum + '. ' + sum + ' − ' + v[0] + ' − ' + v[1] + ' − ' + v[2] + ' = ' + ans + '.'
+  };
+}
+
+ANTONYMS[1] = [['early', 'late', ['soon', 'morning', 'quick']], ['strong', 'weak', ['tough', 'heavy', 'big']], ['clean', 'dirty', ['tidy', 'soap', 'fresh']],
+  ['loud', 'quiet', ['noisy', 'sound', 'music']], ['hard', 'soft', ['solid', 'rock', 'rough']], ['buy', 'sell', ['pay', 'shop', 'price']]];
+
+const DEFINITIONS = [
+  ['a fear of confined spaces', 'claustrophobia', ['agoraphobia', 'vertigo', 'insomnia']],
+  ['to make something less severe', 'mitigate', ['aggravate', 'migrate', 'imitate']],
+  ['happening once every two years', 'biennial', ['biannual', 'perennial', 'bicentennial']],
+  ['able to use both hands equally well', 'ambidextrous', ['ambiguous', 'ambivalent', 'amphibious']],
+  ['lasting only for a short time', 'transient', ['transparent', 'permanent', 'transit']],
+  ['to officially cancel a law', 'repeal', ['repel', 'appeal', 'reveal']],
+  ['a word or phrase that reads the same backwards', 'palindrome', ['anagram', 'synonym', 'acronym']]
+];
+
+const MEANING_GROUPS = [
+  [{ sense: 'large', words: ['huge', 'vast', 'immense', 'enormous'] }, { sense: 'small', words: ['tiny', 'minute', 'slight'] }],
+  [{ sense: 'happy', words: ['joyful', 'cheerful', 'elated', 'content'] }, { sense: 'sad', words: ['gloomy', 'mournful', 'dejected'] }],
+  [{ sense: 'fast', words: ['swift', 'rapid', 'brisk', 'hasty'] }, { sense: 'slow', words: ['sluggish', 'leisurely', 'plodding'] }],
+  [{ sense: 'brave', words: ['bold', 'daring', 'valiant', 'fearless'] }, { sense: 'timid', words: ['meek', 'cowardly', 'fearful'] }]
+];
+
+function verbGroup(level) {
+  return function () {
+    const all = [].concat.apply([], ODD_GROUPS[level]), main = pick(all), w = sample(main.words, 3);
+    const others = sample(all.filter(function (g) { return g !== main; }), 3);
+    return { prompt: cap(w[0]) + ', ' + w[1] + ' and ' + w[2] + ' are all …', options: [main].concat(others).map(function (g) { return cap(g.plural); }),
+      explain: 'They are all ' + main.plural + '.' };
+  };
+}
+
+function verbDefinition() {
+  const d = pick(DEFINITIONS);
+  return { prompt: 'Which word means "' + d[0] + '"?', options: [d[1]].concat(d[2]).map(cap), explain: cap(d[1]) + ' means ' + d[0] + '.' };
+}
+
+function verbOddMeaning() {
+  const g = mix(pick(MEANING_GROUPS)), main = g[0], odd = g[1], word = pick(odd.words);
+  return { prompt: 'Which word does not belong with the others?', options: [word].concat(sample(main.words, 3)).map(cap),
+    explain: cap(word) + ' means roughly "' + odd.sense + '". The others all mean roughly "' + main.sense + '".' };
+}
+
+const CORNERS = [[26, 26, 'top left'], [74, 26, 'top right'], [74, 74, 'bottom right'], [26, 74, 'bottom left']];
+function cornerFig(i) { return svg(shape('square', 50, 50, 40, 'empty') + dot(CORNERS[i][0], CORNERS[i][1], 9)); }
+
+function spCorner() {
+  const start = rnd(0, 3), dir = pick([1, 3]), at = function (i) { return (start + i * dir) % 4; }, ans = at(3);
+  const o = [ans, (ans + 1) % 4, (ans + 2) % 4, (ans + 3) % 4];
+  return {
+    prompt: 'Which figure comes next in the sequence?',
+    figure: sequence([cornerFig(at(0)), cornerFig(at(1)), cornerFig(at(2)), QMARK]),
+    options: o.map(cornerFig), optionLabels: o.map(function (i) { return 'Dot in the ' + CORNERS[i][2] + ' corner'; }),
+    explain: 'The dot moves one corner ' + (dir === 1 ? 'clockwise' : 'anticlockwise') + ' at each step, so it lands in the ' + CORNERS[ans][2] + ' corner.'
+  };
+}
+
+function spAlternate() {
+  const k = mix(['circle', 'square', 'triangle']), f = mix(['solid', 'empty', 'gray']);
+  const A = [k[0], f[0]], B = [k[1], f[1]], o = [B, A, [k[1], f[2]], [k[2], f[1]]];
+  const fig = function (x) { return shapeFig(x[0], x[1]); };
+  return {
+    prompt: 'Which figure comes next in the sequence?',
+    figure: sequence([fig(A), fig(B), fig(A), QMARK]),
+    options: o.map(fig), optionLabels: o.map(function (x) { return FILL_NAME[x[1]] + ' ' + x[0]; }),
+    explain: 'The two figures take turns, so the ' + FILL_NAME[B[1]].toLowerCase() + ' ' + B[0] + ' comes next.'
+  };
+}
+
+function spRotGrid() {
+  const step = pick([45, -45, 90, -90]), starts = [0, 1, 2].map(function () { return rnd(0, 7) * 45; }), cells = [];
+  starts.forEach(function (s) { [0, 1, 2].forEach(function (c) { cells.push(arrowFig(norm(s + c * step))); }); });
+  cells[8] = QMARK;
+  const ans = norm(starts[2] + 2 * step), o = [ans];
+  [ans + 45, ans - 45, starts[2] + step, ans + 180, ans + 90].forEach(function (a) { a = norm(a); if (o.length < 4 && o.indexOf(a) === -1) o.push(a); });
+  return {
+    prompt: 'Which figure completes the grid?', figure: matrix(cells),
+    options: o.map(arrowFig), optionLabels: o.map(function (a) { return 'Arrow pointing ' + DIRS[a]; }),
+    explain: 'Along each row the arrow turns ' + Math.abs(step) + '° ' + (step > 0 ? 'clockwise' : 'anticlockwise') + ' from one figure to the next, so the last one points ' + DIRS[ans] + '.'
+  };
+}
+
+function spSubGrid() {
+  const rows = [0, 1, 2].map(function () { const b = rnd(1, 3), diff = rnd(1, 4); return [b + diff, b, diff]; }), cells = [];
+  rows.forEach(function (r) { cells.push(dotsFig(r[0]), dotsFig(r[1]), dotsFig(r[2])); });
+  cells[8] = QMARK;
+  const a = rows[2][0], b = rows[2][1], ans = rows[2][2], o = numOpts(ans, [ans + 1, ans - 1, b, ans + 2], 1, 9);
+  return {
+    prompt: 'Which figure completes the grid?', figure: matrix(cells),
+    options: o.map(dotsFig), optionLabels: o.map(dotsLabel),
+    explain: 'In each row the third figure shows the first number of dots minus the second: ' + a + ' − ' + b + ' = ' + ans + '.'
+  };
+}
+
+function spXor() {
+  const cells = [];
+  let last;
+  for (let r = 0; r < 3; r++) {
+    const L = sample(LAYERS, 3);
+    cells.push(svg(L[0].s + L[1].s), svg(L[1].s + L[2].s), svg(L[0].s + L[2].s));
+    last = L;
+  }
+  cells[8] = QMARK;
+  const A = last[0], B = last[1], C = last[2], o = [[A, C], [A, B, C], [B], [A, B]];
+  return {
+    prompt: 'Which figure completes the grid?', figure: matrix(cells),
+    options: o.map(function (x) { return svg(x.map(function (l) { return l.s; }).join('')); }),
+    optionLabels: o.map(function (x) { return cap(x.map(function (l) { return l.n; }).join(' with ')); }),
+    explain: 'In each row the third figure keeps only the parts that appear in exactly one of the first two figures. The ' + B.n + ' is in both, so it disappears, leaving ' + A.n + ' with ' + C.n + '.'
+  };
+}
+
+function spLatinCount() {
+  const s = mix(['circle', 'square', 'triangle']), n = mix([1, 2, 3]), cells = [], word = ['', 'One', 'Two', 'Three'];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push(multiFig(s[(r + c) % 3], n[(r + 2 * c) % 3]));
+  cells[8] = QMARK;
+  const o = [[s[1], n[0]], [s[1], n[1]], [s[0], n[0]], [s[2], n[0]]];
+  const label = function (x) { return word[x[1]] + ' ' + x[0] + (x[1] > 1 ? 's' : ''); };
+  return {
+    prompt: 'Which figure completes the grid?', figure: matrix(cells),
+    options: o.map(function (x) { return multiFig(x[0], x[1]); }), optionLabels: o.map(label),
+    explain: 'Every row and column contains each shape once and each count (one, two, three) once. The last cell needs ' + label(o[0]).toLowerCase() + '.'
+  };
+}
+
+function memColourAt() {
+  const c = sample(COLOURS, 4), i = rnd(0, 3);
+  return { memorize: memo(c, 5, 'Memorise these colours in order.'), prompt: 'Which colour was ' + ORD[i] + '?',
+    options: [c[i]].concat(c.filter(function (x, j) { return j !== i; })),
+    explain: 'The colours were ' + c.join(', ') + '. The ' + ORD[i] + ' one was ' + c[i] + '.' };
+}
+
+function memDigitMissing() {
+  const d = sample(DIGITS, 5), shown = d.slice(0, 4);
+  return { memorize: memo(shown, 5, 'Memorise these digits.'), prompt: 'Which digit was not shown?',
+    options: strs([d[4]].concat(sample(shown, 3))),
+    explain: 'The digits were ' + shown.join(', ') + '. ' + d[4] + ' was not shown.' };
+}
+
+function memCount() {
+  const d = sample(DIGITS, 6), even = Math.random() < 0.5;
+  const hits = d.filter(function (x) { return (x % 2 === 0) === even; }), ans = hits.length;
+  return { memorize: memo(d, 7, 'Memorise these digits.'), prompt: 'How many of the digits were ' + (even ? 'even' : 'odd') + '?',
+    options: strs(numOpts(ans, [ans + 1, ans - 1, ans + 2, ans - 2], 0, 6)),
+    explain: 'The digits were ' + d.join(', ') + '. ' + (ans ? 'The ' + (even ? 'even' : 'odd') + ' ones were ' + hits.join(', ') + ', which makes ' + ans + '.' : 'None of them were ' + (even ? 'even' : 'odd') + '.') };
+}
+
+function memWordNeighbour() {
+  const w = sample(WORDS, 5), i = rnd(0, 3), ans = w[i + 1];
+  return { memorize: memo(w, 7, 'Memorise these words in order.'), prompt: 'Which word came immediately after ' + w[i] + '?',
+    options: [ans].concat(w.filter(function (x) { return x !== w[i] && x !== ans; })),
+    explain: 'The list was ' + w.join(', ') + '. ' + ans + ' came straight after ' + w[i] + '.' };
+}
+
+function memSorted() {
+  const all = mix(DIGITS), d = all.slice(0, 6), unseen = all.slice(6);
+  const asc = function (a) { return a.slice().sort(function (x, y) { return x - y; }).join(' '); };
+  const wrong = unseen.map(function (u, k) { const c = d.slice(); c[k * 2] = u; return asc(c); });
+  return { memorize: memo(d, 8, 'Memorise these digits.'), prompt: 'Which option shows exactly those digits, ordered from smallest to largest?',
+    options: [asc(d)].concat(wrong),
+    explain: 'The digits were ' + d.join(', ') + '. In order they are ' + asc(d).split(' ').join(', ') + '. Each other option contains a digit that was not shown.' };
+}
+
+function memRange() {
+  const d = sample(DIGITS, 5), hi = Math.max.apply(null, d), lo = Math.min.apply(null, d), ans = hi - lo;
+  return { memorize: memo(d, 8, 'Memorise these digits.'), prompt: 'What is the largest digit minus the smallest digit?',
+    options: strs(numOpts(ans, [ans + 1, ans - 1, ans - 2, ans + 2], 1, 8)),
+    explain: 'The digits were ' + d.join(', ') + '. The largest is ' + hi + ' and the smallest is ' + lo + ': ' + hi + ' − ' + lo + ' = ' + ans + '.' };
+}
+
 /* ---------- assembly ---------- */
 
 const GENERATORS = {
-  logical: { 1: [logChain, logOrder3, logMember], 2: [logTollens, logConverse, logLine5], 3: [logSome, logNone, logBoxes, logOrder4] },
-  numerical: { 1: [numArith, numDown, numGeo], 2: [numSquares, numDiscount, numAlternate, numGrowing], 3: [numDoubling, numMachines, numFib, numMulAdd, numPipes] },
-  verbal: { 1: [verbAnalogy(1), verbOdd(1), verbSynonym(1)], 2: [verbAnalogy(2), verbSynonym(2), verbAntonym(2), verbOdd(2)], 3: [verbAnalogy(3), verbSynonym(3), verbAntonym(3)] },
-  spatial: { 1: [spDots, spArrow, spSides], 2: [spCountGrid, spOverlay, spAddGrid], 3: [spLatin, spPolyDots, spAddGrid, spOverlay] },
-  memory: { 1: [memDigitAt, memWordMissing, memLetterAt], 2: [memReverse, memNeighbour, memWordAt], 3: [memSum, memPairs, memBetween] }
+  logical: { 1: [logChain, logDays, logOrder3, logPonens, logMember], 2: [logTollens, logPets, logLine5, logTurns, logConverse], 3: [logSome, logLiar, logBoxes, logNone, logOrder4] },
+  numerical: { 1: [numArith, numHalve, numGeo, numMissing, numDown], 2: [numSquares, numDiscount, numAverage, numAlternate, numGrowing], 3: [numDoubling, numMachines, numFib, numPipes, numMulAdd] },
+  verbal: { 1: [verbAnalogy(1), verbOdd(1), verbSynonym(1), verbGroup(1), verbAntonym(1)], 2: [verbAnalogy(2), verbSynonym(2), verbOdd(2), verbAntonym(2), verbGroup(2)], 3: [verbAnalogy(3), verbSynonym(3), verbDefinition, verbAntonym(3), verbOddMeaning] },
+  spatial: { 1: [spDots, spArrow, spCorner, spSides, spAlternate], 2: [spCountGrid, spOverlay, spAddGrid, spRotGrid], 3: [spLatin, spPolyDots, spXor, spLatinCount, spSubGrid] },
+  memory: { 1: [memDigitAt, memWordMissing, memColourAt, memLetterAt, memDigitMissing], 2: [memReverse, memNeighbour, memCount, memWordAt, memWordNeighbour], 3: [memSum, memPairs, memSorted, memBetween, memRange] }
 };
 
 const TEST_SIZE = 30; // 5 areas × 3 difficulty levels × 2 questions
 
-function generateQuestions() {
+/* Number of the local calendar day. It changes at midnight on the device. */
+function dayNumber(date) {
+  const d = date || new Date();
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+}
+
+/* The calendar day decides WHICH two templates each pool uses; every call then fills them with
+   new random content. A pool of n templates uses numbers 2·day and 2·day+1 (wrapping round), so
+   as long as n is at least 4, two consecutive days never share a template: all 30 question
+   types change from one day to the next. */
+function generateQuestions(day) {
+  if (day === undefined) day = dayNumber();
   const out = [];
+  let pool = 0;
   Object.keys(GENERATORS).forEach(function (cat) {
     [1, 2, 3].forEach(function (d) {
-      sample(GENERATORS[cat][d], 2).forEach(function (gen, k) {
-        const q = gen();
+      const list = GENERATORS[cat][d], n = list.length, first = (2 * day + pool) % n;
+      pool += 1;
+      [first, (first + 1) % n].forEach(function (index, k) {
+        const q = list[index]();
         q.cat = cat; q.d = d; q.answer = 0;
         q.id = cat.charAt(0).toUpperCase() + d + (k + 1);
+        q.tpl = cat + d + ':' + index;
         out.push(q);
       });
     });

@@ -121,7 +121,7 @@
         '<h2>Before you start</h2>' +
         '<ul class="tips">' +
           '<li>Find a quiet place. The clock keeps running once you start.</li>' +
-          '<li>A new set of questions is generated every time you start, so no two tests are the same.</li>' +
+          '<li>All 30 question types change every day at midnight, and every start fills them with new content.</li>' +
           '<li>Questions get harder as you go, and harder questions count for more.</li>' +
           '<li>Memory questions show the items once, for a few seconds. They are not shown again.</li>' +
           '<li>You can skip a question and return to it. There is no penalty for a wrong answer, so answer every question.</li>' +
